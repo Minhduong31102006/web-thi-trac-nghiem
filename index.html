@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Quiz Generator - Tạo đề thi trắc nghiệm tự động</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+</head>
+<body class="dark-theme"> <!-- Default to dark-theme for premium feel -->
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <i data-lucide="brain-circuit"></i>
+                    </div>
+                    <span class="logo-text">AI Quizzer</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <button class="nav-item active" data-view="dashboard" id="nav-dashboard">
+                    <i data-lucide="plus-circle"></i>
+                    <span>Tạo Đề Thi</span>
+                </button>
+                <button class="nav-item" data-view="history" id="nav-history">
+                    <i data-lucide="history"></i>
+                    <span>Lịch Sử Thi</span>
+                </button>
+                <button class="nav-item" data-view="settings-link" id="nav-settings-btn">
+                    <i data-lucide="settings"></i>
+                    <span>Cấu Hình AI</span>
+                </button>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="theme-toggle" id="theme-toggle-btn">
+                    <i data-lucide="moon" class="theme-icon-dark"></i>
+                    <i data-lucide="sun" class="theme-icon-light"></i>
+                    <span class="theme-label">Giao diện tối</span>
+                </div>
+                <div class="api-status" id="api-status-indicator">
+                    <span class="status-dot warning"></span>
+                    <span class="status-text">Chưa cấu hình API Key</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <main class="main-content">
+            <!-- Top bar -->
+            <header class="topbar">
+                <div class="mobile-toggle" id="mobile-sidebar-toggle">
+                    <i data-lucide="menu"></i>
+                </div>
+                <div class="view-title" id="current-view-title">Tạo Đề Thi Mới</div>
+                <div class="topbar-actions">
+                    <button class="btn btn-secondary btn-icon" id="quick-settings-btn" title="Cấu hình nhanh API">
+                        <i data-lucide="key-round"></i>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dynamic Views Container -->
+            <div class="view-viewport">
+                
+                <!-- 1. DASHBOARD VIEW -->
+                <section class="view-panel active" id="view-dashboard">
+                    <div class="dashboard-grid">
+                        <!-- Left Column: Upload and Setup -->
+                        <div class="setup-container">
+                            <div class="card glass">
+                                <div class="card-header">
+                                    <h2 class="card-title">Tải lên tài liệu PDF</h2>
+                                    <p class="card-subtitle">Hệ thống AI sẽ đọc tài liệu và trích xuất các câu hỏi trắc nghiệm cùng đáp án.</p>
+                                </div>
+                                <div class="card-body">
+                                    <!-- Drag & Drop Zone -->
+                                    <div class="upload-zone" id="pdf-drag-zone">
+                                        <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden-file-input">
+                                        <div class="upload-icon">
+                                            <i data-lucide="file-text"></i>
+                                        </div>
+                                        <div class="upload-prompt">
+                                            <p class="primary-prompt">Kéo thả file PDF vào đây hoặc <span>chọn từ máy tính</span></p>
+                                            <p class="secondary-prompt">Hỗ trợ định dạng PDF (.pdf), tối đa 20MB</p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Uploaded File Preview -->
+                                    <div class="file-preview-card hidden" id="file-preview">
+                                        <div class="file-icon">
+                                            <i data-lucide="file-check"></i>
+                                        </div>
+                                        <div class="file-details">
+                                            <span class="file-name" id="preview-file-name">filename.pdf</span>
+                                            <span class="file-size" id="preview-file-size">0 KB</span>
+                                        </div>
+                                        <button class="btn-clear-file" id="clear-file-btn" title="Xóa file">
+                                            <i data-lucide="x"></i>
+                                        </button>
+                                    </div>
+                                    
+                                    <!-- Configuration fields -->
+                                    <div class="quick-config-group">
+                                        <div class="input-field-half">
+                                            <label for="config-time-limit">Thời gian làm bài (phút)</label>
+                                            <input type="number" id="config-time-limit" min="1" max="180" value="15">
+                                        </div>
+                                        <div class="input-field-half">
+                                            <label for="config-questions-count">Số câu muốn lấy</label>
+                                            <input type="number" id="config-questions-count" min="1" max="50" value="10" placeholder="Mặc định lấy hết">
+                                        </div>
+                                    </div>
+
+                                    <button class="btn btn-primary btn-full-width mt-4" id="generate-exam-btn" disabled>
+                                        <i data-lucide="sparkles"></i>
+                                        <span>Bắt đầu tạo bài thi với AI</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Column: Info & Tips -->
+                        <div class="info-container">
+                            <div class="card glass accent-card">
+                                <div class="card-body">
+                                    <div class="accent-badge"><i data-lucide="zap"></i> Trí Tuệ Nhân Tạo</div>
+                                    <h3 class="accent-title">Cách hoạt động</h3>
+                                    <ul class="steps-list">
+                                        <li>
+                                            <div class="step-num">1</div>
+                                            <div class="step-text">
+                                                <strong>Đọc nội dung PDF:</strong> Trình duyệt sẽ trích xuất toàn bộ văn bản từ file PDF của bạn locally.
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="step-num">2</div>
+                                            <div class="step-text">
+                                                <strong>AI Phân tích & Trích xuất:</strong> AI (Gemini) sẽ quét qua văn bản, nhận diện câu hỏi trắc nghiệm (A, B, C, D) dù ở bất kỳ định dạng nào.
+                                            </div>
+                                        </li>
+                                        <li>
+                                            <div class="step-num">3</div>
+                                            <div class="step-text">
+                                                <strong>Tạo cấu trúc bài thi:</strong> AI xuất ra định dạng trắc nghiệm chuẩn bao gồm câu hỏi, đáp án đúng và lời giải chi tiết.
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+
+                            <div class="card glass">
+                                <div class="card-header">
+                                    <h3 class="card-title-sm"><i data-lucide="help-circle"></i> Mẹo chuẩn bị file PDF</h3>
+                                </div>
+                                <div class="card-body">
+                                    <ul class="tips-list">
+                                        <li>File PDF nên chứa đầy đủ câu hỏi trắc nghiệm và phần đáp án tương ứng (có thể ở cuối file hoặc ký hiệu sẵn trong đáp án).</li>
+                                        <li>Nên sử dụng file PDF có văn bản dạng text (không phải ảnh quét scan) để AI đọc dữ liệu chính xác nhất.</li>
+                                        <li>Đảm bảo bạn đã nhập <strong>Gemini API Key</strong> trong mục Cấu hình trước khi tạo đề.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Processing Overlay (Loading state) -->
+                    <div class="modal-overlay hidden" id="processing-modal">
+                        <div class="modal-content glass processing-card text-center">
+                            <div class="loader-spinner">
+                                <div class="spinner-ring"></div>
+                                <div class="spinner-icon"><i data-lucide="sparkles"></i></div>
+                            </div>
+                            <h3 class="modal-title mt-4" id="processing-status-title">Đang xử lý PDF...</h3>
+                            <p class="modal-subtitle" id="processing-status-desc">Vui lòng chờ trong giây lát.</p>
+                            
+                            <div class="progress-bar-container mt-4">
+                                <div class="progress-bar-fill" id="processing-progress-bar" style="width: 10%;"></div>
+                            </div>
+                            <div class="progress-steps mt-4">
+                                <div class="prog-step active" id="step-pdf">
+                                    <i data-lucide="check-circle-2"></i> Trích xuất chữ
+                                </div>
+                                <div class="prog-step" id="step-ai">
+                                    <i data-lucide="check-circle-2"></i> AI Phân tích
+                                </div>
+                                <div class="prog-step" id="step-render">
+                                    <i data-lucide="check-circle-2"></i> Dựng bài thi
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 2. QUIZ PLAYING VIEW -->
+                <section class="view-panel" id="view-quiz">
+                    <div class="quiz-container">
+                        <!-- Left Pane: Question Area -->
+                        <div class="quiz-main">
+                            <!-- Quiz Header: Time & Progress -->
+                            <div class="card glass quiz-header-card">
+                                <div class="quiz-header-layout">
+                                    <div class="quiz-title-area">
+                                        <h2 id="active-quiz-title" class="active-quiz-title">Tên Đề Thi Đang Tải...</h2>
+                                        <div class="progress-text">Câu <span id="current-question-indicator">1</span> / <span id="total-questions-indicator">10</span></div>
+                                    </div>
+                                    <div class="timer-area">
+                                        <i data-lucide="clock"></i>
+                                        <span id="quiz-timer">00:00</span>
+                                    </div>
+                                </div>
+                                <div class="quiz-progress-bar-container">
+                                    <div class="quiz-progress-bar-fill" id="quiz-progress-bar-fill" style="width: 10%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- Question Card -->
+                            <div class="card glass question-card mt-4" id="question-card-container">
+                                <div class="question-header">
+                                    <span class="question-number-badge">Câu <span id="card-question-num">1</span></span>
+                                    <button class="btn-flag" id="flag-question-btn" title="Đánh dấu câu hỏi để xem lại">
+                                        <i data-lucide="bookmark"></i>
+                                        <span>Đánh dấu</span>
+                                    </button>
+                                </div>
+                                <div class="question-text" id="card-question-text">
+                                    Nội dung câu hỏi trắc nghiệm sẽ được hiển thị ở đây...
+                                </div>
+                                <div class="options-container" id="card-options-container">
+                                    <!-- Dynamically filled with options -->
+                                    <button class="option-btn">
+                                        <span class="option-letter">A</span>
+                                        <span class="option-content">Đáp án A</span>
+                                    </button>
+                                    <button class="option-btn">
+                                        <span class="option-letter">B</span>
+                                        <span class="option-content">Đáp án B</span>
+                                    </button>
+                                    <button class="option-btn">
+                                        <span class="option-letter">C</span>
+                                        <span class="option-content">Đáp án C</span>
+                                    </button>
+                                    <button class="option-btn">
+                                        <span class="option-letter">D</span>
+                                        <span class="option-content">Đáp án D</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Navigation buttons below card -->
+                            <div class="quiz-navigation-actions mt-4">
+                                <button class="btn btn-secondary" id="quiz-prev-btn">
+                                    <i data-lucide="arrow-left"></i> Câu trước
+                                </button>
+                                <button class="btn btn-secondary" id="quiz-next-btn">
+                                    Câu sau <i data-lucide="arrow-right"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right Pane: Sidebar with Question Grid -->
+                        <div class="quiz-sidebar">
+                            <div class="card glass quiz-status-card">
+                                <div class="card-header">
+                                    <h3 class="card-title-sm">Bảng câu hỏi</h3>
+                                </div>
+                                <div class="card-body">
+                                    <div class="question-grid" id="question-nav-grid">
+                                        <!-- Dynamically generated buttons for question navigation -->
+                                    </div>
+                                    
+                                    <div class="grid-legend mt-4">
+                                        <div class="legend-item"><span class="legend-dot current"></span> Hiện tại</div>
+                                        <div class="legend-item"><span class="legend-dot completed"></span> Đã trả lời</div>
+                                        <div class="legend-item"><span class="legend-dot flagged"></span> Đánh dấu</div>
+                                        <div class="legend-item"><span class="legend-dot empty"></span> Chưa làm</div>
+                                    </div>
+
+                                    <hr class="divider">
+
+                                    <button class="btn btn-primary btn-full-width" id="submit-quiz-btn">
+                                        <i data-lucide="check-check"></i>
+                                        Nộp bài thi
+                                    </button>
+                                    <button class="btn btn-secondary btn-full-width mt-2" id="exit-quiz-btn">
+                                        <i data-lucide="log-out"></i>
+                                        Thoát (Không lưu)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. RESULTS VIEW -->
+                <section class="view-panel" id="view-results">
+                    <div class="results-layout">
+                        <!-- Score panel -->
+                        <div class="results-score-card card glass text-center">
+                            <h2 class="results-title">Kết Quả Bài Thi</h2>
+                            <p class="results-subtitle" id="results-exam-title">Tên Đề Thi</p>
+                            
+                            <!-- Circular score indicator -->
+                            <div class="score-ring-container">
+                                <svg class="score-ring" width="200" height="200">
+                                    <circle class="score-ring-bg" cx="100" cy="100" r="80"></circle>
+                                    <circle class="score-ring-fill" id="results-score-circle" cx="100" cy="100" r="80" stroke-dasharray="502" stroke-dashoffset="502"></circle>
+                                </svg>
+                                <div class="score-ring-text">
+                                    <span class="score-num" id="results-score-number">0/0</span>
+                                    <span class="score-label">Số câu đúng</span>
+                                </div>
+                            </div>
+
+                            <div class="stats-row mt-4">
+                                <div class="stat-item">
+                                    <span class="stat-value text-accent" id="results-stat-percent">0%</span>
+                                    <span class="stat-label">Điểm số</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value text-success" id="results-stat-correct">0</span>
+                                    <span class="stat-label">Đúng</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value text-danger" id="results-stat-wrong">0</span>
+                                    <span class="stat-label">Sai</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-value" id="results-stat-time">00:00</span>
+                                    <span class="stat-label">Thời gian</span>
+                                </div>
+                            </div>
+
+                            <div class="results-actions mt-4">
+                                <button class="btn btn-primary" id="btn-retake-exam">
+                                    <i data-lucide="refresh-cw"></i> Làm lại
+                                </button>
+                                <button class="btn btn-secondary" id="btn-results-to-dashboard">
+                                    <i data-lucide="plus"></i> Đề thi mới
+                                </button>
+                                <button class="btn btn-secondary btn-icon" id="btn-export-exam" title="Xuất đề thi ra file JSON">
+                                    <i data-lucide="download"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Explanations review list -->
+                        <div class="results-review-container">
+                            <h3 class="review-section-title">Xem lại câu hỏi & Lời giải chi tiết</h3>
+                            <div class="review-list" id="results-review-list">
+                                <!-- Filled dynamically with question review nodes -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. HISTORY VIEW -->
+                <section class="view-panel" id="view-history">
+                    <div class="card glass">
+                        <div class="card-header history-header-row">
+                            <div>
+                                <h2 class="card-title">Lịch Sử Thi & Đề Đã Lưu</h2>
+                                <p class="card-subtitle">Nơi lưu trữ tất cả các đề thi bạn đã tạo từ PDF và kết quả làm bài của bạn.</p>
+                            </div>
+                            <button class="btn btn-secondary" id="btn-clear-all-history">
+                                <i data-lucide="trash-2"></i> Xóa toàn bộ
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <!-- Empty History State -->
+                            <div class="empty-history text-center py-5" id="history-empty-state">
+                                <div class="empty-icon"><i data-lucide="archive"></i></div>
+                                <h3>Không có lịch sử đề thi</h3>
+                                <p class="text-muted mt-2">Bạn chưa tạo hoặc làm bài thi nào. Tải lên một file PDF trong tab "Tạo Đề Thi" để bắt đầu.</p>
+                                <button class="btn btn-primary mt-4" id="empty-history-btn-goto-create">
+                                    <i data-lucide="plus"></i> Tạo đề thi ngay
+                                </button>
+                            </div>
+
+                            <!-- History List -->
+                            <div class="history-list-container hidden" id="history-list-wrapper">
+                                <div class="history-grid" id="history-items-grid">
+                                    <!-- Dynamic history items loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- SETTINGS MODAL / CONFIG PANEL -->
+    <div class="modal-overlay hidden" id="settings-modal">
+        <div class="modal-content glass width-medium">
+            <div class="modal-header">
+                <h3 class="modal-title"><i data-lucide="settings"></i> Cấu hình Gemini AI</h3>
+                <button class="btn-close-modal" id="close-settings-btn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="settings-form">
+                    <!-- Gemini API Key -->
+                    <div class="input-field-group">
+                        <label for="settings-api-key" class="input-label-with-icon">
+                            <span>Gemini API Key</span>
+                            <a href="https://aistudio.google.com/app/apikey" target="_blank" class="label-link">Lấy API Key miễn phí <i data-lucide="external-link"></i></a>
+                        </label>
+                        <div class="password-input-wrapper">
+                            <input type="password" id="settings-api-key" placeholder="Nhập API Key của bạn...">
+                            <button type="button" class="btn-toggle-password" id="toggle-key-visibility">
+                                <i data-lucide="eye" id="eye-icon"></i>
+                                <i data-lucide="eye-off" id="eye-off-icon" class="hidden"></i>
+                            </button>
+                        </div>
+                        <p class="input-help-text">Khoá này được lưu trực tiếp trên trình duyệt của bạn (Local Storage) và không bao giờ được gửi đi bất cứ nơi nào khác ngoài API của Google.</p>
+                    </div>
+
+                    <!-- AI Model -->
+                    <div class="input-field-group">
+                        <label for="settings-model">Chọn Mô Hình AI</label>
+                        <select id="settings-model">
+                            <option value="gemini-2.5-flash" selected>Gemini 2.5 Flash (Nhanh & Tối ưu nhất - Khuyên dùng)</option>
+                            <option value="gemini-1.5-flash">Gemini 1.5 Flash (Ổn định)</option>
+                            <option value="gemini-1.5-pro">Gemini 1.5 Pro (Thông minh hơn nhưng chậm hơn)</option>
+                        </select>
+                    </div>
+
+                    <!-- Custom Prompt Instruction -->
+                    <div class="input-field-group">
+                        <label for="settings-prompt">Hướng Dẫn Cho AI (System Instruction)</label>
+                        <textarea id="settings-prompt" rows="5" placeholder="Các chỉ dẫn bổ sung để AI đọc câu hỏi tốt hơn..."></textarea>
+                        <p class="input-help-text">Chỉ tùy chỉnh nếu bạn có định dạng PDF đặc biệt hoặc muốn thay đổi hành vi đọc đề của AI.</p>
+                    </div>
+                    
+                    <div class="settings-actions mt-4">
+                        <button type="button" class="btn btn-secondary" id="settings-reset-prompt">Khôi phục mặc định</button>
+                        <button type="submit" class="btn btn-primary" id="save-settings-btn">Lưu cấu hình</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Dialog -->
+    <div class="modal-overlay hidden" id="confirm-modal">
+        <div class="modal-content glass width-small text-center">
+            <div class="confirm-icon text-warning"><i data-lucide="alert-triangle"></i></div>
+            <h3 class="modal-title mt-2" id="confirm-title">Bạn có chắc chắn?</h3>
+            <p class="modal-subtitle mt-2" id="confirm-desc">Hành động này không thể hoàn tác.</p>
+            <div class="confirm-actions mt-4">
+                <button class="btn btn-secondary" id="confirm-btn-cancel">Hủy</button>
+                <button class="btn btn-danger" id="confirm-btn-ok">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script loading -->
+    <script src="app.js"></script>
+</body>
+</html>
